@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VFX Sandbox</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+  <style>
+    :root {
+      --bg: #0a0d08;
+      --bg-soft: #11150f;
+      --panel: rgba(16, 20, 15, 0.84);
+      --panel-2: rgba(20, 25, 18, 0.92);
+      --border: rgba(186, 202, 166, 0.16);
+
+      --text: #d7decf;
+      --muted: #aab59e;
+      --heading: #f2f5ea;
+
+      --magenta: #bfcaa7;
+      --pink: #d9e0c7;
+      --cyan: #9fb38b;
+      --gold: #f1f3df;
+
+      --shadow: 0 30px 80px rgba(0,0,0,.45);
+      --radius-xl: 30px;
+      --radius-lg: 22px;
+      --radius-md: 18px;
+      --max: 1220px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 10%, rgba(160, 178, 138, 0.10), transparent 26%),
+        radial-gradient(circle at 80% 20%, rgba(214, 222, 198, 0.06), transparent 24%),
+        radial-gradient(circle at 50% 70%, rgba(133, 151, 113, 0.08), transparent 34%),
+        linear-gradient(180deg, #090b08 0%, #050604 100%);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(183, 201, 160, 0.04),
+        transparent 30%,
+        transparent 70%,
+        rgba(220, 228, 205, 0.03)
+      );
+      mix-blend-mode: screen;
+      z-index: -3;
+    }
+
+    .container, .container-fluid { max-width: var(--max); }
+
+    nav.container-fluid {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1220px, calc(100vw - 28px));
+      z-index: 100;
+      padding: .8rem 1rem;
+      background: rgba(8, 10, 7, 0.58);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(186, 202, 166, .12);
+      border-radius: 999px;
+      box-shadow: 0 18px 45px rgba(0,0,0,.28);
+    }
+
+    nav ul { align-items: center; gap: .75rem; }
+    nav a { text-decoration: none; color: var(--muted); }
+    nav a:hover { color: var(--heading); }
+
+    .brand {
+      font-family: 'Cinzel', serif;
+      color: var(--heading);
+      letter-spacing: .06em;
+      font-size: 1.05rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding-left: 1.2rem;
+      white-space: nowrap;
+    }
+
+    .nav-link {
+      padding: .65rem 1rem;
+      border-radius: 999px;
+      font-weight: 700;
+      transition: .25s ease;
+      display: inline-block;
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      color: var(--heading);
+      background: rgba(186, 202, 166, .10);
+    }
+
+    [role=button], .hero-btn, .ghost-btn, .video-btn {
+      border-radius: 999px !important;
+      font-weight: 800 !important;
+      border: none !important;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .65rem;
+      padding: 1rem 1.35rem;
+    }
+
+    .hero-btn, [role=button] {
+      background: linear-gradient(135deg, #9cab87, #c7d1b1 55%, #eef2df);
+      color: #182015 !important;
+      box-shadow: 0 16px 34px rgba(184, 203, 160, 0.18);
+    }
+
+    .ghost-btn, .video-btn {
+      background: rgba(244, 248, 236, .03);
+      color: var(--heading);
+      border: 1px solid rgba(186, 202, 166, .18) !important;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.02);
+    }
+
+    .page-shell {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero {
+      position: relative;
+      left: 50%;
+      width: 100vw;
+      margin-left: -50vw;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 7rem 0 4rem;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(186, 202, 166, .10);
+      isolation: isolate;
+    }
+
+    .hero::before,
+    .hero::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 16vw;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .hero::before {
+      left: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(6, 8, 5, 1) 0%,
+        rgba(6, 8, 5, 0.82) 28%,
+        rgba(6, 8, 5, 0) 100%
+      );
+    }
+
+    .hero::after {
+      right: 0;
+      background: linear-gradient(
+        270deg,
+        rgba(6, 8, 5, 1) 0%,
+        rgba(6, 8, 5, 0.82) 28%,
+        rgba(6, 8, 5, 0) 100%
+      );
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(8,10,7,.18) 0%, rgba(7,9,6,.40) 55%, rgba(5,6,4,.84) 100%),
+        radial-gradient(circle at 18% 20%, rgba(181, 196, 157, .12), transparent 24%),
+        radial-gradient(circle at 82% 18%, rgba(233, 238, 220, .08), transparent 20%),
+        url('images/TITLESCREEN.gif') center/cover no-repeat;
+      transform: scale(1.03);
+      filter: saturate(.72) brightness(.58);
+      z-index: 0;
+    }
+
+    .hero-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(118, 135, 97, .10), transparent 36%, rgba(219, 227, 202, .06)),
+        radial-gradient(circle at center, rgba(0,0,0,0) 40%, rgba(7,8,5,.16) 72%, rgba(7,8,5,.38) 100%);
+      mix-blend-mode: screen;
+    }
+
+    .hero-inner {
+      position: relative;
+      text-align: center;
+      max-width: 920px;
+      padding: 0 1rem;
+      z-index: 3;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: .55rem;
+      border-radius: 999px;
+      padding: .55rem 1rem;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(186, 202, 166, .18);
+      color: #dce3d2;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-weight: 800;
+      font-size: .84rem;
+      backdrop-filter: blur(10px);
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: .55rem;
+      height: .55rem;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #dfe7d1, #a5b591);
+      box-shadow: 0 0 16px rgba(220, 228, 205, .45);
+    }
+
+    .hero h1, .section-title {
+      font-family: 'Cinzel', serif;
+      color: var(--heading);
+      font-size: clamp(3.8rem, 10vw, 7rem);
+      line-height: .92;
+      letter-spacing: -.03em;
+      margin: 1.2rem 0 .9rem;
+      text-transform: uppercase;
+    }
+
+    .gradient-title {
+      background: linear-gradient(90deg, #d8e0c7 0%, #f2f5e8 45%, #a4b690 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      max-width: 760px;
+      margin: 0 auto;
+      font-size: clamp(1.1rem, 2.2vw, 1.45rem);
+      color: #e0e6d6;
+    }
+
+    .hero-meta {
+      margin-top: 1.2rem;
+      color: #bcc6b0;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      font-size: .83rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 2rem;
+    }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28px;
+      height: 46px;
+      border-radius: 999px;
+      border: 1px solid rgba(186, 202, 166, .25);
+      background: rgba(255,255,255,.02);
+      display: grid;
+      place-items: center;
+      z-index: 3;
+    }
+
+    .scroll-hint::before {
+      content: "";
+      width: 5px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #dce3d2, #98ab82);
+      animation: scrollDot 1.8s ease-in-out infinite;
+    }
+
+    @keyframes scrollDot {
+      0%, 100% { transform: translateY(-6px); opacity: .7; }
+      50% { transform: translateY(6px); opacity: 1; }
+    }
+
+    .section {
+      position: relative;
+      padding: 5rem 0;
+    }
+
+    .section-title {
+      text-align: center;
+      font-size: clamp(2.6rem, 7vw, 4.6rem);
+      margin-bottom: .5rem;
+    }
+
+    .section-sub {
+      text-align: center;
+      color: #aab59e;
+      margin-bottom: 2rem;
+    }
+
+    .underline {
+      width: 92px;
+      height: 4px;
+      border-radius: 999px;
+      margin: 0 auto 2rem;
+      background: linear-gradient(90deg, #d8e0c7, #9fb38b);
+      box-shadow: 0 0 18px rgba(186, 202, 166, .22);
+    }
+
+    .panel, .card, .feature-card, .tool-card, .timeline-block, .contact-card {
+      background: linear-gradient(180deg, rgba(17,21,15,.88), rgba(9,11,8,.95));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .panel::before, .feature-card::before, .tool-card::before, .timeline-block::before, .contact-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at top left, rgba(183, 199, 159, .07), transparent 26%),
+        radial-gradient(circle at bottom right, rgba(233, 238, 220, .05), transparent 28%);
+      pointer-events: none;
+    }
+
+    .feature-grid, .gallery-grid, .tools-grid, .ui-grid, .contact-grid {
+      display: grid;
+      gap: 1.3rem;
+    }
+
+    .feature-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    .gallery-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    .tools-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    .ui-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    .contact-grid { grid-template-columns: 1fr 1fr 1fr; }
+
+    .panel { padding: 2rem; }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: 1rem;
+      margin-top: 1.2rem;
+    }
+
+    .stat-box {
+      padding: 1.35rem;
+      text-align: center;
+      border-radius: 22px;
+      border: 1px solid rgba(186, 202, 166, .14);
+      background: rgba(10,13,9,.78);
+    }
+
+    .stat-box strong {
+      display: block;
+      font-size: 1.5rem;
+      color: var(--heading);
+      margin-bottom: .35rem;
+      line-height: 1.2;
+    }
+
+    .stat-box span {
+      display: block;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.4;
+    }
+
+    .feature-card, .tool-card, .ui-card {
+      padding: 1.4rem;
+      min-height: 100%;
+    }
+
+    .icon-burst {
+      width: 58px;
+      height: 58px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font-size: 1.5rem;
+      background: radial-gradient(circle at 30% 30%, #edf2df, #b9c6a2 58%, #6d7e60);
+      box-shadow: 0 0 22px rgba(195, 207, 172, .20);
+      color: #172015;
+      margin-bottom: 1rem;
+    }
+
+    .feature-card:nth-child(2) .icon-burst,
+    .tool-card:nth-child(2) .icon-burst,
+    .ui-card:nth-child(2) .icon-burst {
+      background: radial-gradient(circle at 30% 30%, #d8e1c4, #98ab82 60%, #5a6a4f);
+      color: #172015;
+    }
+
+    .feature-card:nth-child(3) .icon-burst,
+    .tool-card:nth-child(3) .icon-burst,
+    .ui-card:nth-child(3) .icon-burst {
+      background: radial-gradient(circle at 30% 30%, #f2f4e8, #b4c19f 60%, #718364);
+      color: #172015;
+    }
+
+    .feature-card h3, .tool-card h3, .ui-card h3, .timeline-copy h3, .contact-card h3, .about-copy h3 {
+      color: var(--heading);
+      margin-bottom: .65rem;
+      font-size: 1.35rem;
+    }
+
+    .gallery-card {
+      position: relative;
+      min-height: 250px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(186, 202, 166, .16);
+      box-shadow: 0 18px 34px rgba(0,0,0,.22);
+      cursor: pointer;
+      transform: translateY(0);
+      transition: transform .25s ease, box-shadow .25s ease;
+    }
+
+    .gallery-card:hover {
+      transform: translateY(-6px) scale(1.01);
+      box-shadow: 0 24px 44px rgba(0,0,0,.35);
+    }
+
+    .gallery-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: brightness(.82) saturate(.8);
+    }
+
+    .gallery-card .overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.65));
+    }
+
+    .gallery-card .caption {
+      position: absolute;
+      left: 1rem;
+      right: 1rem;
+      bottom: 1rem;
+      z-index: 2;
+    }
+
+    .gallery-card .caption strong {
+      color: var(--heading);
+      display: block;
+      font-size: 1.2rem;
+    }
+
+    .timeline {
+      position: relative;
+      display: grid;
+      gap: 2rem;
+      margin-top: 1rem;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1px;
+      background: linear-gradient(180deg, rgba(186, 202, 166, .28), rgba(233, 238, 220, .14));
+      opacity: .7;
+    }
+
+    .timeline-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      align-items: center;
+      position: relative;
+    }
+
+    .timeline-row:nth-child(even) .timeline-copy { order: 2; }
+    .timeline-row:nth-child(even) .timeline-media { order: 1; }
+
+    .timeline-copy {
+      position: relative;
+      z-index: 2;
+    }
+
+    .timeline-tag {
+      display: inline-block;
+      margin-bottom: .8rem;
+      padding: .45rem .8rem;
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.07);
+      color: #dce3d2;
+      font-size: .82rem;
+      font-weight: 800;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+
+    .timeline-media img {
+      width: 100%;
+      height: 320px;
+      object-fit: cover;
+      display: block;
+      border-radius: 26px;
+      border: 1px solid rgba(186, 202, 166, .14);
+      box-shadow: 0 20px 50px rgba(0,0,0,.28);
+      filter: saturate(.84);
+    }
+
+    .timeline-dots {
+      display: flex;
+      gap: .5rem;
+      margin-top: 1rem;
+    }
+
+    .timeline-dots span {
+      width: 30px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(187, 194, 176, .28);
+    }
+
+    .timeline-dots span.active {
+      background: linear-gradient(90deg, #d8e0c7, #9fb38b);
+    }
+
+    .video-shell {
+      position: relative;
+      border-radius: 28px;
+      overflow: hidden;
+      border: 1px solid rgba(186, 202, 166, .14);
+      box-shadow: 0 25px 60px rgba(0,0,0,.4);
+      background: #000;
+      aspect-ratio: 16 / 9;
+    }
+
+    .youtube-frame {
+      width: 100%;
+      height: 100%;
+      min-height: 320px;
+      border: 0;
+      display: block;
+    }
+
+    .tool-card, .ui-card {
+      min-height: 100%;
+      text-align: center;
+    }
+
+    .ui-preview {
+      height: 180px;
+      border-radius: 20px;
+      margin-bottom: 1rem;
+      overflow: hidden;
+      border: 1px solid rgba(186, 202, 166, .14);
+      background: #0a0d08;
+      position: relative;
+    }
+
+    .ui-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: saturate(.85) brightness(.92);
+    }
+
+    .ui-chip {
+      position: relative;
+      z-index: 2;
+      padding: .8rem 1rem;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(189, 202, 166, .72), rgba(127, 145, 108, .78));
+      color: #182015;
+      font-weight: 800;
+    }
+
+    .about-copy {
+      padding: 2rem;
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .about-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .mini-stat {
+      padding: 1.1rem;
+      border-radius: 20px;
+      text-align: center;
+      background: rgba(10,12,9,.8);
+      border: 1px solid rgba(186, 202, 166, .14);
+    }
+
+    .contact-card {
+      padding: 1.8rem;
+      min-height: 100%;
+    }
+
+    .contact-line {
+      margin: .9rem 0;
+      color: #f0f4e5;
+    }
+
+    .footer-note {
+      padding: 2rem 0 3rem;
+      text-align: center;
+      color: #8f9983;
+      border-top: 1px solid rgba(186, 202, 166, .10);
+      margin-top: 2rem;
+    }
+
+    .side-rail {
+      position: fixed;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: .65rem;
+      padding: .9rem;
+      border-radius: 999px;
+      background: rgba(7,9,6,.68);
+      border: 1px solid rgba(186, 202, 166, .16);
+      box-shadow: 0 14px 34px rgba(0,0,0,.4), 0 0 24px rgba(186, 202, 166, .08);
+      backdrop-filter: blur(12px);
+    }
+
+    .rail-link {
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      color: var(--heading);
+      text-decoration: none;
+      background: rgba(255,255,255,.03);
+      border: 1px solid rgba(255,255,255,.04);
+      transition: .2s ease;
+    }
+
+    .rail-link:hover {
+      transform: scale(1.08);
+      background: rgba(186, 202, 166, .14);
+      box-shadow: 0 0 14px rgba(186, 202, 166, .14);
+    }
+
+    .petals {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .petal {
+      position: absolute;
+      top: -10vh;
+      width: 10px;
+      height: 10px;
+      background: radial-gradient(circle, rgba(240,244,225,.9) 0%, rgba(205,215,184,.65) 55%, rgba(170,182,150,0) 100%);
+      border-radius: 999px;
+      opacity: .5;
+      filter: blur(.3px);
+      box-shadow: 0 0 14px rgba(233, 238, 220, .16);
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      0% { transform: translate3d(0, -10vh, 0) rotate(0deg); }
+      100% { transform: translate3d(var(--drift), 110vh, 0) rotate(360deg); }
+    }
+
+    .daggers {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .dagger-fall {
+      position: absolute;
+      top: -20vh;
+      width: 18px;
+      height: auto;
+      opacity: .22;
+      filter: drop-shadow(0 0 10px rgba(255,255,255,.16));
+      animation: daggerFall linear infinite;
+    }
+
+    @keyframes daggerFall {
+      0% {
+        transform: translateY(-15vh);
+        opacity: 0;
+      }
+      10% {
+        opacity: .16;
+      }
+      100% {
+        transform: translateY(110vh);
+        opacity: 0;
+      }
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: .7s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 5, 3, 0.92);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 300;
+      padding: 2rem;
+    }
+
+    .lightbox.active {
+      display: flex;
+    }
+
+    .lightbox-inner {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 4.75rem;
+    }
+
+    .lightbox-inner img {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      margin: 0 auto;
+      border-radius: 22px;
+      border: 1px solid rgba(186, 202, 166, .16);
+      box-shadow: 0 24px 60px rgba(0,0,0,.45);
+    }
+
+    .lightbox-close,
+    .lightbox-nav {
+      position: absolute;
+      border: 1px solid rgba(186, 202, 166, .16);
+      background: rgba(255,255,255,.05);
+      color: var(--heading);
+      width: 54px;
+      height: 54px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      line-height: 1;
+      backdrop-filter: blur(10px);
+      z-index: 4;
+    }
+
+    .lightbox-close {
+      top: 22px;
+      right: 22px;
+      font-size: 2rem;
+    }
+
+    .lightbox-nav {
+      font-size: 2.2rem;
+    }
+
+    .lightbox-close span,
+    .lightbox-nav span {
+      display: block;
+      line-height: 1;
+      transform: translateY(-1px);
+    }
+
+    .lightbox-nav.prev { left: 22px; top: 50%; transform: translateY(-50%); }
+    .lightbox-nav.next { right: 22px; top: 50%; transform: translateY(-50%); }
+
+    .lightbox-close:hover,
+    .lightbox-nav:hover {
+      background: rgba(186, 202, 166, .14);
+    }
+
+    @media (max-width: 1100px) {
+      .feature-grid, .tools-grid, .ui-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .gallery-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .contact-grid { grid-template-columns: 1fr; }
+      .timeline::before { display: none; }
+      .timeline-row { grid-template-columns: 1fr; }
+      .timeline-row:nth-child(even) .timeline-copy,
+      .timeline-row:nth-child(even) .timeline-media { order: initial; }
+      .hero::before,
+      .hero::after { width: 11vw; }
+    }
+
+    @media (max-width: 760px) {
+      nav.container-fluid {
+        width: calc(100vw - 20px);
+        padding-inline: .8rem;
+      }
+
+      nav ul:last-child { display: none; }
+      .hero h1, .section-title { font-size: clamp(2.6rem, 13vw, 4rem); }
+      .feature-grid, .gallery-grid, .tools-grid, .ui-grid, .stat-grid, .about-stats, .contact-grid { grid-template-columns: 1fr; }
+
+      .side-rail {
+        right: 10px;
+        padding: .7rem;
+      }
+
+      .rail-link {
+        width: 42px;
+        height: 42px;
+      }
+
+      .lightbox { padding: 1rem; }
+      .lightbox-inner { padding: 1rem 3.5rem; }
+      .lightbox-nav.prev { left: 10px; }
+      .lightbox-nav.next { right: 10px; }
+      .lightboxClose { top: 10px; right: 10px; }
+
+      .hero::before,
+      .hero::after { width: 8vw; }
+
+      .youtube-frame {
+        min-height: 240px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="petals" id="petals"></div>
+  <div class="daggers" id="daggers"></div>
+
+  <nav class="container-fluid">
+    <ul>
+      <li><strong class="brand">VFX Sandbox</strong></li>
+    </ul>
+    <ul>
+      <li><a class="nav-link" href="#hero">Home</a></li>
+      <li><a class="nav-link" href="#about-game">About</a></li>
+      <li><a class="nav-link" href="#gallery">Gallery</a></li>
+      <li><a class="nav-link" href="#process">Process</a></li>
+      <li><a class="nav-link" href="#contact">Contact</a></li>
+      <li><a href="#demo" role="button">Play Demo</a></li>
+    </ul>
+  </nav>
+
+  <div class="side-rail">
+    <a class="rail-link" href="#hero" aria-label="Home">⌂</a>
+    <a class="rail-link" href="#about-game" aria-label="About">i</a>
+    <a class="rail-link" href="#gallery" aria-label="Gallery">▣</a>
+    <a class="rail-link" href="#process" aria-label="Process">⌘</a>
+    <a class="rail-link" href="#ui-design" aria-label="UI">✦</a>
+    <a class="rail-link" href="#contact" aria-label="Contact">✉</a>
+  </div>
+
+  <main class="container page-shell">
+    <div class="grid">
+      <section>
+        <section id="hero" class="hero">
+          <div class="hero-bg"></div>
+          <div class="hero-inner reveal visible">
+            <div class="eyebrow">Unreal Engine Final Year Project</div>
+            <h1><span class="gradient-title">VFX Sandbox</span></h1>
+            <p>A sword-focused combat showcase highlighting cinematic environments, shader work, enemy interactions, and reactive VFX in Unreal Engine.</p>
+            <div class="hero-meta">Environment Art • Shaders • Enemy Interactions • Combat VFX</div>
+            <div class="hero-actions">
+              <a class="hero-btn" href="#demo">▶ Watch Final Demo</a>
+              <a class="ghost-btn" href="#gallery">View Visual Gallery</a>
+            </div>
+          </div>
+          <div class="scroll-hint"></div>
+        </section>
+
+        <section id="about-game" class="section reveal">
+          <h2 class="section-title"><span class="gradient-title">About the Game</span></h2>
+          <div class="underline"></div>
+          <div class="panel">
+            <p>VFX Sandbox is a stylised sword-combat showcase built to explore atmosphere, technical experimentation, and visual impact within Unreal Engine.</p>
+            <p>I started this project with no prior experience using Unreal, so it became a way for me to learn by building and developing skills across environment creation, materials and shaders, VFX, and basic combat systems.</p>
+            <p>Rather than a narrative-driven game, it functions as a high-quality playable art piece. It gave me space to experiment with things like combat readability, particle timing, lighting, and overall mood, while still keeping the experience responsive and engaging.</p>
+            <p>The goal is to deliver a polished experience, showcasing both the technical depth and the visual identity I've developed throughout the project.</p>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-box"><strong>Playable Art</strong><span>Combat-driven showcase</span></div>
+            <div class="stat-box"><strong>Visual Impact</strong><span>FX, glow, motion</span></div>
+            <div class="stat-box"><strong>World & Mood</strong><span>Lighting, atmosphere, shaders</span></div>
+          </div>
+        </section>
+
+        <section id="features" class="section reveal">
+          <h2 class="section-title"><span class="gradient-title">Core Highlights</span></h2>
+          <div class="underline"></div>
+          <p class="section-sub">The project is built around combat feel, visual spectacle, and technical craft.</p>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="icon-burst">⚔</div>
+              <h3>Sword Combat Focus</h3>
+              <p>A combat-forward sandbox where melee timing, hit reactions, and FX layering are central to the experience.</p>
+            </article>
+            <article class="feature-card">
+              <div class="icon-burst">✺</div>
+              <h3>Reactive VFX</h3>
+              <p>Slash effects, impact sparks, glow pulses, ambient particles, lifelike critters and enemy effects designed to feel immersive and satisfying.</p>
+            </article>
+            <article class="feature-card">
+              <div class="icon-burst">▥</div>
+              <h3>Shader Work</h3>
+              <p>Custom material experiments and stylised shaders used to push mood, magic, and art across the scene.</p>
+            </article>
+            <article class="feature-card">
+              <div class="icon-burst">☯</div>
+              <h3>Environment Craft</h3>
+              <p>Cinematic spaces built to showcase lighting, composition, atmosphere, and world detail in a playable format.</p>
+            </article>
+          </div>
+        </section>
+
+        <section id="demo" class="section reveal">
+          <h2 class="section-title"><span class="gradient-title">Final Demo</span></h2>
+          <div class="underline"></div>
+          <p class="section-sub">A demo of the final build, showcased here through YouTube.</p>
+          <div class="video-shell" id="videoShell">
+            <iframe
+              class="youtube-frame"
+              src="https://www.youtube.com/embed/ZWw-xDfR5ao?rel=0&modestbranding=1"
+              title="VFX Sandbox Final Demo"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen>
+            </iframe>
+          </div>
+        </section>
+
+        <section id="gallery" class="section reveal">
+          <h2 class="section-title"><span class="gradient-title">Visual Gallery</span></h2>
+          <div class="underline"></div>
+          <p class="section-sub">Click any image to open it fullscreen and move through the gallery.</p>
+          <div class="gallery-grid">
+            <article class="gallery-card" data-gallery-index="0">
+              <img src="images/statuecry.gif" alt="Gallery image 1" />
+              <div class="overlay"></div>
+              <div class="caption"><strong>Environment Mood</strong><span>Atmospheric view of the hidden statue</span></div>
+            </article>
+            <article class="gallery-card" data-gallery-index="1">
+              <img src="images/shaders.gif" alt="Gallery image 2" />
+              <div class="overlay"></div>
+              <div class="caption"><strong>Shader Experiment</strong><span>Material and surface tests exploring stylised visual effects.</span></div>
+            </article>
+            <article class="gallery-card" data-gallery-index="2">
+              <img src="images/lighting.gif" alt="Gallery image 3" />
+              <div class="overlay"></div>
+              <div class="caption"><strong>Lighting</strong><span>Exploring mood, contrast, and scene readability through lighting.</span></div>
+            </article>
+            <article class="gallery-card" data-gallery-index="3">
+              <img src="images/1v1.gif" alt="Gallery image 4" />
+              <div class="overlay"></div>
+              <div class="caption"><strong>Combat Effect</strong><span>Real-time VFX capturing impact, timing, and feedback in combat.</span></div>
+            </article>
+            <article class="gallery-card" data-gallery-index="4">
+              <img src="images/blueprint.png" alt="Gallery image 5" />
+              <div class="overlay"></div>
+              <div class="caption"><strong>Blueprint Logic</strong><span>Displaying the merge between traditional programming and blueprints.</span></div>
+            </article>
+            <article class="gallery-card" data-gallery-index="5">
+              <img src="images/nostam.gif" alt="Gallery image 6" />
+              <div class="overlay"></div>
+              <div class="caption"><strong>Enemy Encounter</strong><span>Combat scenario showcasing AI response and player interaction.</span></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="process" class="section reveal">
+          <h2 class="section-title"><span class="gradient-title">Development Journey</span></h2>
+          <div class="underline"></div>
+          <p class="section-sub">A one-page walkthrough of your creative and technical process.</p>
+          <div class="timeline">
+            <div class="timeline-row">
+              <div class="timeline-copy timeline-block panel">
+                <span class="timeline-tag">Phase 01</span>
+                <h3>Concept & Visual Direction</h3>
+                <p>Defined the direction of the combat showcase, including art style, tone, and mood. Focused on building a stylised, cinematic feel where sword gameplay and VFX drive the identity of the project.</p>
+                <div class="timeline-dots"><span class="active"></span><span></span><span></span><span></span></div>
+              </div>
+              <div class="timeline-media">
+                <img src="images/sketch.png" alt="Process image 1" />
+              </div>
+            </div>
+
+            <div class="timeline-row">
+              <div class="timeline-copy timeline-block panel">
+                <span class="timeline-tag">Phase 02</span>
+                <h3>Environment Building</h3>
+                <p>Built cinematic environments for combat and exploration. Materials, lighting, fog, and composition were used to create strong silhouettes and maintain clarity during gameplay.</p>
+                <div class="timeline-dots"><span class="active"></span><span class="active"></span><span></span><span></span></div>
+              </div>
+              <div class="timeline-media">
+                <img src="images/statuecry.gif" alt="Process image 2" />
+              </div>
+            </div>
+
+            <div class="timeline-row">
+              <div class="timeline-copy timeline-block panel">
+                <span class="timeline-tag">Phase 03</span>
+                <h3>Combat Systems & Interactions</h3>
+                <p>Developed core combat behaviour, including sword feedback, enemy interactions, and timing-based VFX to make each hit feel responsive and impactful.</p>
+                <div class="timeline-dots"><span class="active"></span><span class="active"></span><span class="active"></span><span></span></div>
+              </div>
+              <div class="timeline-media">
+                <img src="images/1v1.gif" alt="Process image 3" />
+              </div>
+            </div>
+
+            <div class="timeline-row">
+              <div class="timeline-copy timeline-block panel">
+                <span class="timeline-tag">Phase 04</span>
+                <h3>VFX, Shaders & Polish</h3>
+                <p>Refined shaders, glow effects, slash visuals, and particles to bring everything together. Focused on making the project feel cohesive and closer to a finished experience rather than a prototype.</p>
+                <div class="timeline-dots"><span class="active"></span><span class="active"></span><span class="active"></span><span class="active"></span></div>
+              </div>
+              <div class="timeline-media">
+                <img src="images/firesword.gif" alt="Process image 4" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="tech" class="section reveal">
+          <h2 class="section-title"><span class="gradient-title">Tools & Technologies</span></h2>
+          <div class="underline"></div>
+          <div class="tools-grid">
+            <article class="tool-card"><div class="icon-burst">⚙</div><h3>Unreal Engine 5</h3><p>Main engine used for combat setup, environments, lighting, and sequencing.</p></article>
+            <article class="tool-card"><div class="icon-burst">◌</div><h3>Blender</h3><p>Used for 3D modelling and asset creation, supporting environment pieces and scene composition.</p></article>
+            <article class="tool-card"><div class="icon-burst">⌘</div><h3>Visual Studio</h3><p>Used for scripting and development work, supporting logic implementation and shader structure.</p></article>
+            <article class="tool-card"><div class="icon-burst">✎</div><h3>Clip Studio Paint</h3><p>Used for concept work and visual vfx textures, defining style, mood, and overall direction.</p></article>
+          </div>
+        </section>
+
+        <section id="ui-design" class="section reveal">
+          <h2 class="section-title"><span class="gradient-title">UI & Combat Presentation</span></h2>
+          <div class="underline"></div>
+          <p class="section-sub">A section for your menus, HUD experiments, gameplay UI, and visual presentation passes.</p>
+          <div class="ui-grid">
+            <article class="ui-card feature-card">
+              <div class="ui-preview">
+                <img src="images/mainmenu.gif" alt="Main Menu UI preview">
+              </div>
+              <h3>Main Menu</h3>
+              <p>Animated menu presentation showing the visual tone and motion style of the project.</p>
+            </article>
+            <article class="ui-card feature-card">
+              <div class="ui-preview">
+                <img src="images/popup.gif" alt="In-game feedback UI preview">
+              </div>
+              <h3>In-Game Feedback</h3>
+              <p>HUD, combat indicators, lock-on visuals, and interaction prompts from the project.</p>
+            </article>
+            <article class="ui-card feature-card">
+              <div class="ui-preview">
+                <img src="images/swordeffects.gif" alt="Stylized presentation preview">
+              </div>
+              <h3>Stylised Presentation</h3>
+              <p>Visual overlays and interface details that support the overall atmosphere and readability.</p>
+            </article>
+          </div>
+        </section>
+
+        <section id="about-me" class="section reveal">
+          <h2 class="section-title"><span class="gradient-title">About Me</span></h2>
+          <div class="underline"></div>
+          <div class="about-copy panel">
+            <h3>Project Focus</h3>
+            <p><strong>VFX Sandbox</strong> is a final year project developed to build and demonstrate my skills within Unreal Engine, starting from a complete beginner level.</p>
+            <p>The project serves as both a technical sandbox and a creative showcase, allowing me to explore and develop across multiple disciplines, including real-time VFX, environment art, modelling, shader work, and combat interaction design.</p>
+            <p>Through this project, I focused on improving gameplay readability, visual feedback, FX timing, and overall presentation, while gaining hands-on experience with Unreal Engine as a development platform. It reflects my approach to learning by building, continuously refining both technical implementation and artistic direction.</p>
+            <p>As the project evolves, this section can expand further to highlight my career focus, areas of specialisation, and ongoing development interests within real-time graphics and interactive design.</p>
+            <div class="about-stats">
+              <div class="mini-stat"><strong style="color:var(--heading);">Art</strong></div>
+              <div class="mini-stat"><strong style="color:var(--heading);">UI</strong></div>
+              <div class="mini-stat"><strong style="color:var(--heading);">Programming</strong></div>
+            </div>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <footer class="container" id="contact">
+    <div class="contact-grid">
+      <article class="contact-card">
+        <h3>Get in Touch</h3>
+        <div class="contact-line">Email: beoni.eun@email.com</div>
+      </article>
+      <article class="contact-card">
+        <h3>Project Details</h3>
+        <div class="contact-line">Engine: Unreal Engine 5</div>
+        <div class="contact-line">Type: Final Year Project</div>
+        <div class="contact-line">Tools: Visual Studio 2022, Clip Studio Paint, Maya, Blender</div>
+      </article>
+      <article class="contact-card">
+        <h3>Credits</h3>
+        <div class="contact-line">Design & Development: Willow Bolger</div>
+        <div class="contact-line">UI: Willow Bolger</div>
+        <div class="contact-line">Media: Willow Bolger</div>
+      </article>
+    </div>
+    <div class="footer-note"><small><a href="#hero">VFX Sandbox</a> • <a href="#demo">Back to demo</a></small></div>
+  </footer>
+
+  <div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lightboxClose" aria-label="Close gallery"><span>&#10005;</span></button>
+    <button class="lightbox-nav prev" id="lightboxPrev" aria-label="Previous image"><span>&#10094;</span></button>
+    <div class="lightbox-inner">
+      <img id="lightboxImage" src="" alt="Fullscreen gallery image" />
+    </div>
+    <button class="lightbox-nav next" id="lightboxNext" aria-label="Next image"><span>&#10095;</span></button>
+  </div>
+
+  <script>
+    const petalsContainer = document.getElementById('petals');
+    const daggersContainer = document.getElementById('daggers');
+
+    for (let i = 0; i < 24; i++) {
+      const petal = document.createElement('span');
+      petal.className = 'petal';
+      petal.style.left = Math.random() * 100 + 'vw';
+      petal.style.animationDuration = (8 + Math.random() * 10) + 's';
+      petal.style.animationDelay = (Math.random() * 8) + 's';
+      petal.style.setProperty('--drift', (Math.random() * 220 - 110) + 'px');
+      petal.style.opacity = 0.25 + Math.random() * 0.35;
+      petal.style.transform = 'scale(' + (0.7 + Math.random() * 1.1) + ')';
+      petalsContainer.appendChild(petal);
+    }
+
+    for (let i = 0; i < 10; i++) {
+      const dagger = document.createElement('img');
+      dagger.className = 'dagger-fall';
+      dagger.src = 'images/dagger.png';
+      dagger.alt = '';
+
+      dagger.style.left = Math.random() * 100 + 'vw';
+      dagger.style.animationDuration = (8 + Math.random() * 8) + 's';
+      dagger.style.animationDelay = (Math.random() * 10) + 's';
+      dagger.style.width = (56 + Math.random() * 40) + 'px';
+      dagger.style.opacity = 0.35 + Math.random() * 0.14;
+
+      daggersContainer.appendChild(dagger);
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    }, { threshold: 0.18 });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+    const sections = ['hero', 'about-game', 'gallery', 'process', 'contact'].map(id => document.getElementById(id));
+
+    const sectionObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          navLinks.forEach(link => {
+            link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id);
+          });
+        }
+      });
+    }, { threshold: 0.45 });
+
+    sections.filter(Boolean).forEach(section => sectionObserver.observe(section));
+
+    document.querySelectorAll('a[href^="#"]').forEach(link => {
+      link.addEventListener('click', e => {
+        const target = document.querySelector(link.getAttribute('href'));
+        if (!target) return;
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    document.querySelectorAll('.gallery-card').forEach(card => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width - 0.5) * 10;
+        const y = ((e.clientY - rect.top) / rect.height - 0.5) * -10;
+        card.style.transform = `translateY(-6px) rotateX(${y}deg) rotateY(${x}deg)`;
+      });
+
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = 'translateY(0) rotateX(0) rotateY(0)';
+      });
+    });
+
+    const galleryImages = [
+      "images/statuecry.gif",
+      "images/shaders.gif",
+      "images/lighting.gif",
+      "images/1v1.gif",
+      "images/blueprint.png",
+      "images/nostam.gif"
+    ];
+
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImage = document.getElementById('lightboxImage');
+    const lightboxClose = document.getElementById('lightboxClose');
+    const lightboxPrev = document.getElementById('lightboxPrev');
+    const lightboxNext = document.getElementById('lightboxNext');
+
+    let currentGalleryIndex = 0;
+
+    function openLightbox(index) {
+      currentGalleryIndex = index;
+      lightboxImage.src = galleryImages[currentGalleryIndex];
+      lightbox.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    function showNextImage() {
+      currentGalleryIndex = (currentGalleryIndex + 1) % galleryImages.length;
+      lightboxImage.src = galleryImages[currentGalleryIndex];
+    }
+
+    function showPrevImage() {
+      currentGalleryIndex = (currentGalleryIndex - 1 + galleryImages.length) % galleryImages.length;
+      lightboxImage.src = galleryImages[currentGalleryIndex];
+    }
+
+    document.querySelectorAll('.gallery-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const index = Number(card.dataset.galleryIndex || 0);
+        openLightbox(index);
+      });
+    });
+
+    lightboxClose.addEventListener('click', closeLightbox);
+    lightboxNext.addEventListener('click', showNextImage);
+    lightboxPrev.addEventListener('click', showPrevImage);
+
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!lightbox.classList.contains('active')) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowRight') showNextImage();
+      if (e.key === 'ArrowLeft') showPrevImage();
+    });
+  </script>
+</body>
+</html>
